@@ -1,0 +1,3264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Veridian Twin — Explore every real estate opportunity in one living 3D city. AI forecasts, heatmaps, and premium listings.">
+    <title>Veridian Twin | Living City Real Estate Intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg-deep: #030712;
+            --bg-surface: rgba(10, 18, 36, 0.82);
+            --bg-card: rgba(14, 26, 48, 0.72);
+            --border: rgba(96, 165, 250, 0.18);
+            --border-strong: rgba(96, 165, 250, 0.45);
+            --text: #f0f4ff;
+            --text-muted: #94a8cc;
+            --accent: #3b82f6;
+            --accent-bright: #60a5fa;
+            --accent-glow: rgba(59, 130, 246, 0.35);
+            --cyan: #22d3ee;
+            --success: #34d399;
+            --warning: #fbbf24;
+            --radius-lg: 24px;
+            --radius-xl: 32px;
+            --radius-pill: 999px;
+            --shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --nav-h: 72px;
+            --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+            --font-display: 'Outfit', system-ui, sans-serif;
+            --font-hero: 'Orbitron', system-ui, sans-serif;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--bg-deep);
+            color: var(--text);
+            overflow-x: hidden;
+            line-height: 1.65;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.035;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        .ambient {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .ambient-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.35;
+            animation: drift 18s ease-in-out infinite;
+        }
+
+        .ambient-orb:nth-child(1) {
+            width: 480px; height: 480px;
+            background: radial-gradient(circle, #1d4ed8, transparent 70%);
+            top: -10%; left: -5%;
+        }
+
+        .ambient-orb:nth-child(2) {
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, #0891b2, transparent 70%);
+            top: 40%; right: -8%;
+            animation-delay: -6s;
+        }
+
+        .ambient-orb:nth-child(3) {
+            width: 360px; height: 360px;
+            background: radial-gradient(circle, #7c3aed, transparent 70%);
+            bottom: 10%; left: 30%;
+            animation-delay: -12s;
+        }
+
+        @keyframes drift {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -20px) scale(1.05); }
+            66% { transform: translate(-20px, 15px) scale(0.95); }
+        }
+
+        /* Page loader */
+        .page-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: var(--bg-deep);
+            display: grid;
+            place-items: center;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+
+        .page-loader.done {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loader-ring {
+            width: 48px;
+            height: 48px;
+            border: 2px solid var(--border);
+            border-top-color: var(--cyan);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .loader-text {
+            margin-top: 1rem;
+            font-size: 0.75rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        h1, h2, h3, h4, .display {
+            font-family: var(--font-display);
+            letter-spacing: -0.02em;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+        }
+
+        canvas { display: block; width: 100%; height: 100%; }
+
+        .scroll-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), var(--cyan));
+            z-index: 200;
+            box-shadow: 0 0 12px var(--accent-glow);
+            transition: width 0.1s linear;
+        }
+
+        /* Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--nav-h);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            padding: 0 1.5rem;
+            background: rgba(3, 7, 18, 0.55);
+            backdrop-filter: blur(20px) saturate(1.4);
+            border-bottom: 1px solid transparent;
+            transition: border-color var(--transition), background var(--transition);
+        }
+
+        .nav.scrolled {
+            background: rgba(3, 7, 18, 0.88);
+            border-bottom-color: var(--border);
+        }
+
+        .nav-inner {
+            max-width: 1320px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--text);
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.15rem;
+            flex-shrink: 0;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), var(--cyan));
+            display: grid;
+            place-items: center;
+            font-size: 0.85rem;
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            margin-left: auto;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 500;
+            padding: 0.5rem 0.85rem;
+            border-radius: var(--radius-pill);
+            transition: color var(--transition), background var(--transition);
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--text);
+            background: rgba(59, 130, 246, 0.12);
+        }
+
+        .nav-search {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-pill);
+            padding: 0.45rem 1rem;
+            min-width: 200px;
+            transition: border-color var(--transition);
+        }
+
+        .nav-search:focus-within { border-color: var(--border-strong); }
+
+        .nav-search i { color: var(--text-muted); font-size: 0.8rem; }
+
+        .nav-search input {
+            background: none;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.85rem;
+            width: 100%;
+        }
+
+        .nav-search input::placeholder { color: var(--text-muted); }
+
+        .nav-cta {
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            color: white;
+            border: none;
+            padding: 0.55rem 1.25rem;
+            border-radius: var(--radius-pill);
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: transform var(--transition), box-shadow var(--transition);
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 8px 28px var(--accent-glow); }
+
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-left: auto;
+        }
+
+        /* 3D HUD */
+        .city-hud {
+            position: fixed;
+            top: calc(var(--nav-h) + 16px);
+            right: 16px;
+            width: 280px;
+            z-index: 50;
+            background: var(--bg-surface);
+            backdrop-filter: blur(24px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem;
+            box-shadow: var(--shadow);
+            transition: opacity var(--transition), transform var(--transition);
+        }
+
+        .city-hud.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(20px);
+        }
+
+        .hud-title {
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hud-title i { color: var(--cyan); }
+
+        .overlay-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 1rem;
+        }
+
+        .overlay-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.55rem 0.4rem;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.7rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .overlay-btn i { font-size: 0.95rem; }
+
+        .overlay-btn.active {
+            background: rgba(59, 130, 246, 0.18);
+            border-color: var(--border-strong);
+            color: var(--text);
+            box-shadow: inset 0 0 20px rgba(59, 130, 246, 0.08);
+        }
+
+        .overlay-btn:hover:not(.active) {
+            border-color: var(--border-strong);
+            color: var(--text);
+        }
+
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .hud-hint {
+            margin-top: 0.85rem;
+            padding-top: 0.85rem;
+            border-top: 1px solid var(--border);
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* 3D Navigation Panel */
+        .nav3d-panel {
+            position: fixed;
+            top: calc(var(--nav-h) + 16px);
+            left: 16px;
+            width: 260px;
+            z-index: 50;
+            background: var(--bg-surface);
+            backdrop-filter: blur(24px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.15rem;
+            box-shadow: var(--shadow);
+            transition: opacity var(--transition), transform var(--transition);
+            max-height: calc(100vh - var(--nav-h) - 100px);
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .nav3d-panel.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(-20px);
+        }
+
+        .nav3d-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav3d-header h2 {
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav3d-header h2 i { color: var(--accent-bright); }
+
+        .tour-btn {
+            background: rgba(34, 211, 238, 0.12);
+            border: 1px solid rgba(34, 211, 238, 0.3);
+            color: var(--cyan);
+            font-family: inherit;
+            font-size: 0.65rem;
+            font-weight: 600;
+            padding: 0.3rem 0.6rem;
+            border-radius: var(--radius-pill);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .tour-btn.active {
+            background: var(--cyan);
+            color: var(--bg-deep);
+        }
+
+        .camera-presets {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+        }
+
+        .preset-btn {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.45rem 0.2rem;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.6rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .preset-btn i { font-size: 0.85rem; }
+
+        .preset-btn.active, .preset-btn:hover {
+            border-color: var(--border-strong);
+            color: var(--text);
+            background: rgba(59,130,246,0.12);
+        }
+
+        .nav3d-zoom {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0.35rem;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .zoom-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background var(--transition);
+        }
+
+        .zoom-btn:hover { background: rgba(59,130,246,0.2); }
+
+        .zoom-slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .zoom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        .nav3d-districts {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow-y: auto;
+            max-height: 220px;
+            padding-right: 4px;
+        }
+
+        .nav3d-districts::-webkit-scrollbar { width: 4px; }
+        .nav3d-districts::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+        .nav3d-dist-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.5rem 0.65rem;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all var(--transition);
+            text-align: left;
+            font-family: inherit;
+            color: var(--text);
+            width: 100%;
+        }
+
+        .nav3d-dist-btn:hover, .nav3d-dist-btn.active {
+            background: rgba(59,130,246,0.12);
+            border-color: var(--border);
+        }
+
+        .nav3d-dist-btn .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .nav3d-dist-btn .label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            flex: 1;
+        }
+
+        .nav3d-dist-btn .idx {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            background: rgba(255,255,255,0.06);
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        .nav3d-footer {
+            display: flex;
+            gap: 6px;
+        }
+
+        .nav3d-action {
+            flex: 1;
+            padding: 0.5rem;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.03);
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.68rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .nav3d-action:hover {
+            border-color: var(--border-strong);
+            color: var(--text);
+        }
+
+        .nav3d-action.primary {
+            background: linear-gradient(135deg, #2563eb, #0891b2);
+            border-color: transparent;
+            color: white;
+        }
+
+        .keyboard-hints {
+            font-size: 0.62rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+            padding-top: 0.5rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .keyboard-hints kbd {
+            background: rgba(255,255,255,0.08);
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 0.58rem;
+            border: 1px solid var(--border);
+        }
+
+        /* Minimap */
+        .minimap {
+            position: fixed;
+            bottom: 24px;
+            left: 16px;
+            width: 140px;
+            height: 140px;
+            z-index: 50;
+            background: var(--bg-surface);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 8px;
+            box-shadow: var(--shadow);
+            transition: opacity var(--transition), transform var(--transition);
+        }
+
+        .minimap.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(16px);
+        }
+
+        .minimap canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            cursor: crosshair;
+        }
+
+        .minimap-label {
+            position: absolute;
+            top: -8px;
+            left: 12px;
+            font-size: 0.58rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            background: var(--bg-surface);
+            padding: 0 6px;
+        }
+
+        /* District popup */
+        .district-popup {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            z-index: 60;
+            width: min(420px, calc(100vw - 2rem));
+            background: var(--bg-surface);
+            backdrop-filter: blur(24px);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem;
+            box-shadow: var(--shadow);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .district-popup.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .popup-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 0.85rem;
+        }
+
+        .popup-header h3 {
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .popup-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .popup-close {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+
+        .popup-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .popup-stat {
+            background: rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 0.55rem;
+            text-align: center;
+        }
+
+        .popup-stat-value {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--accent-bright);
+        }
+
+        .popup-stat-label { font-size: 0.6rem; color: var(--text-muted); margin-top: 2px; }
+
+        .popup-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .popup-actions .btn { flex: 1; justify-content: center; padding: 0.65rem; font-size: 0.8rem; }
+
+        /* Explore mode */
+        body.explore-mode {
+            overflow: hidden;
+        }
+
+        body.explore-mode .content-overlay {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.explore-mode .nav3d-panel,
+        body.explore-mode .city-hud,
+        body.explore-mode .minimap,
+        body.explore-mode .district-popup.show {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: none;
+        }
+
+        body.explore-mode .orbit-hint { opacity: 1 !important; }
+
+        .explore-bar {
+            position: fixed;
+            top: calc(var(--nav-h) + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 80;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            backdrop-filter: blur(16px);
+            border-radius: var(--radius-pill);
+            padding: 0.4rem 1rem;
+            font-size: 0.75rem;
+            color: #fca5a5;
+            display: none;
+            align-items: center;
+            gap: 10px;
+        }
+
+        body.explore-mode .explore-bar { display: flex; }
+
+        .explore-bar button {
+            background: rgba(239,68,68,0.2);
+            border: 1px solid rgba(239,68,68,0.4);
+            color: #fecaca;
+            padding: 0.25rem 0.65rem;
+            border-radius: var(--radius-pill);
+            font-family: inherit;
+            font-size: 0.68rem;
+            cursor: pointer;
+        }
+
+        #canvas-container.explore-active { z-index: 30; }
+
+        .orbit-hint {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            background: var(--bg-surface);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-pill);
+            padding: 0.5rem 1.25rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: none;
+            animation: floatHint 3s ease-in-out infinite;
+        }
+
+        @keyframes floatHint {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-4px); }
+        }
+
+        .orbit-hint kbd {
+            background: rgba(255,255,255,0.08);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            font-family: inherit;
+        }
+
+        /* Content */
+        .content-overlay {
+            position: relative;
+            z-index: 20;
+        }
+
+        .hero-section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: calc(var(--nav-h) + 2rem) 1.5rem 4rem;
+            position: relative;
+        }
+
+        .hero-section::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 70% 55% at 15% 45%, rgba(59, 130, 246, 0.12), transparent 55%),
+                radial-gradient(ellipse 50% 40% at 85% 20%, rgba(34, 211, 238, 0.08), transparent 50%);
+            pointer-events: none;
+        }
+
+        .hero-grid {
+            max-width: 1320px;
+            margin: 0 auto;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 3rem;
+            align-items: center;
+        }
+
+        .hero-content { max-width: 640px; }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(34, 211, 238, 0.08);
+            border: 1px solid rgba(34, 211, 238, 0.25);
+            padding: 0.35rem 1rem;
+            border-radius: var(--radius-pill);
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--cyan);
+            margin-bottom: 1.5rem;
+        }
+
+        .hero-badge .pulse {
+            width: 6px;
+            height: 6px;
+            background: var(--cyan);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.6); }
+            50% { opacity: 0.8; box-shadow: 0 0 0 6px rgba(34, 211, 238, 0); }
+        }
+
+        .hero-content h1 {
+            font-family: var(--font-hero);
+            font-size: clamp(2rem, 4.5vw, 3.35rem);
+            font-weight: 800;
+            line-height: 1.12;
+            margin-bottom: 1.25rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #ffffff 0%, #bae6fd 35%, #22d3ee 55%, #60a5fa 75%, #ffffff 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: shimmer 8s linear infinite;
+            filter: drop-shadow(0 0 24px rgba(34, 211, 238, 0.25));
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 0% center; }
+            100% { background-position: 200% center; }
+        }
+
+        .hero-content h1 em {
+            font-family: var(--font-hero);
+            font-style: normal;
+            display: block;
+            font-size: 0.52em;
+            font-weight: 600;
+            letter-spacing: 0.18em;
+            margin-top: 0.5em;
+            opacity: 0.92;
+            color: var(--cyan);
+            background: none;
+            -webkit-background-clip: unset;
+            background-clip: unset;
+            filter: none;
+            animation: none;
+        }
+
+        .hero-sub {
+            font-size: 1.05rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            max-width: 520px;
+            font-weight: 400;
+        }
+
+        .hero-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1rem 1.1rem;
+            transition: border-color var(--transition), transform var(--transition);
+        }
+
+        .stat-card:hover {
+            border-color: var(--border-strong);
+            transform: translateY(-2px);
+        }
+
+        .stat-number {
+            font-family: var(--font-hero);
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: var(--accent-bright);
+            line-height: 1;
+            letter-spacing: 0.04em;
+        }
+
+        .stat-label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .cta-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.85rem 1.5rem;
+            border-radius: var(--radius-pill);
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: all var(--transition);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 50%, #0891b2 100%);
+            color: white;
+            box-shadow: 0 4px 24px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.15);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px var(--accent-glow);
+        }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            border: 1px solid var(--border-strong);
+        }
+
+        .btn-ghost:hover {
+            background: rgba(59, 130, 246, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .hero-panel {
+            background: var(--bg-surface);
+            backdrop-filter: blur(24px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 0;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .hero-showcase {
+            position: relative;
+            height: 180px;
+            overflow: hidden;
+        }
+
+        .hero-showcase img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 6s ease;
+        }
+
+        .hero-panel:hover .hero-showcase img {
+            transform: scale(1.06);
+        }
+
+        .hero-showcase-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, transparent 20%, rgba(3, 7, 18, 0.92));
+            display: flex;
+            align-items: flex-end;
+            padding: 1rem 1.25rem;
+        }
+
+        .hero-showcase-label {
+            font-family: var(--font-hero);
+            font-size: 0.65rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--cyan);
+        }
+
+        .hero-panel-inner {
+            padding: 1.25rem 1.75rem 1.75rem;
+        }
+
+        .hero-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+        }
+
+        .hero-panel-header h3 {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .live-tag {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: var(--success);
+            letter-spacing: 0.06em;
+        }
+
+        .live-tag::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .district-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .district-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0.65rem 0.85rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .district-row:hover, .district-row.active {
+            background: rgba(59, 130, 246, 0.1);
+            border-color: var(--border);
+        }
+
+        .district-color {
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        .district-info { flex: 1; min-width: 0; }
+
+        .district-name {
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .district-meta {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+        }
+
+        .demand-bar {
+            width: 48px;
+            height: 4px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .demand-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--cyan));
+            border-radius: 2px;
+            transition: width 0.6s ease;
+        }
+
+        /* Sections */
+        .section {
+            padding: 5rem 1.5rem;
+            position: relative;
+        }
+
+        .section::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(3,7,18,0.7) 0%, rgba(3,7,18,0.92) 100%);
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 1320px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .section-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .section-eyebrow {
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--cyan);
+            margin-bottom: 0.5rem;
+        }
+
+        .section-title {
+            font-size: clamp(1.75rem, 3vw, 2.35rem);
+            font-weight: 700;
+            line-height: 1.15;
+            background: linear-gradient(135deg, #fff 30%, #93c5fd);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .section-desc {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            max-width: 480px;
+            margin-top: 0.5rem;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 6px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-pill);
+            padding: 4px;
+        }
+
+        .filter-tab {
+            background: none;
+            border: none;
+            padding: 0.45rem 1rem;
+            border-radius: var(--radius-pill);
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .filter-tab.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .property-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+        }
+
+        .property-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(96, 165, 250, 0.55);
+            box-shadow: 0 28px 56px rgba(0,0,0,0.4), 0 0 40px rgba(59,130,246,0.12);
+        }
+
+        .card-visual {
+            height: 220px;
+            position: relative;
+            overflow: hidden;
+            background: var(--bg-deep);
+        }
+
+        .card-visual img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .property-card:hover .card-visual img {
+            transform: scale(1.08);
+        }
+
+        .card-visual::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(3,7,18,0.15) 0%, transparent 35%, rgba(3,7,18,0.88) 100%);
+            transition: opacity var(--transition);
+            pointer-events: none;
+        }
+
+        .card-visual::before {
+            display: none;
+        }
+
+        .card-view-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            display: grid;
+            place-items: center;
+            background: rgba(3, 7, 18, 0.55);
+            backdrop-filter: blur(4px);
+            opacity: 0;
+            transition: opacity var(--transition);
+        }
+
+        .card-view-overlay span {
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius-pill);
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            font-size: 0.75rem;
+            font-weight: 600;
+            transform: translateY(8px);
+            transition: transform var(--transition);
+        }
+
+        .property-card:hover .card-view-overlay {
+            opacity: 1;
+        }
+
+        .property-card:hover .card-view-overlay span {
+            transform: translateY(0);
+        }
+
+        .property-card.hidden-by-search {
+            display: none;
+        }
+
+        .card-tag {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            z-index: 3;
+            background: rgba(3,7,18,0.75);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border);
+            padding: 0.25rem 0.65rem;
+            border-radius: var(--radius-pill);
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+        }
+
+        .card-fav {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 3;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(3,7,18,0.6);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            display: grid;
+            place-items: center;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .card-fav:hover { color: #f87171; border-color: rgba(248,113,113,0.4); }
+
+        .card-body { padding: 1.25rem; }
+
+        .card-body h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+        }
+
+        .price {
+            font-family: var(--font-display);
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: var(--accent-bright);
+            margin-bottom: 0.5rem;
+        }
+
+        .price span { font-size: 0.85rem; font-weight: 500; color: var(--text-muted); }
+
+        .card-specs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .spec-chip {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            background: rgba(255,255,255,0.04);
+            padding: 0.2rem 0.55rem;
+            border-radius: 6px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-bright);
+            padding: 0.25rem 0.65rem;
+            border-radius: var(--radius-pill);
+            font-size: 0.68rem;
+            font-weight: 600;
+        }
+
+        .badge.success { background: rgba(52, 211, 153, 0.12); color: var(--success); }
+        .badge.warning { background: rgba(251, 191, 36, 0.12); color: var(--warning); }
+
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 1rem;
+            padding-top: 0.85rem;
+            border-top: 1px solid var(--border);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* Market banner */
+        .market-banner {
+            margin-top: 2rem;
+            background: linear-gradient(135deg, rgba(59,130,246,0.12), rgba(34,211,238,0.06));
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .market-stat {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .market-stat-value {
+            font-family: var(--font-display);
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--accent-bright);
+        }
+
+        .market-stat-label { font-size: 0.72rem; color: var(--text-muted); }
+
+        /* Mortgage calculator */
+        .mortgage-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        .calc-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.7rem 1rem;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color var(--transition);
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--border-strong);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .calc-result {
+            background: linear-gradient(145deg, rgba(59,130,246,0.15), rgba(34,211,238,0.08));
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-lg);
+            padding: 0;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .calc-result-visual {
+            height: 140px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .calc-result-visual img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .calc-result-visual::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, transparent, rgba(3,7,18,0.85));
+        }
+
+        .calc-result-body {
+            padding: 1.75rem 2rem 2rem;
+        }
+
+        .calc-result-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .calc-result-value {
+            font-family: var(--font-display);
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1;
+        }
+
+        .calc-breakdown {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
+        .breakdown-item {
+            background: rgba(3,7,18,0.4);
+            border-radius: 10px;
+            padding: 0.75rem;
+        }
+
+        .breakdown-item span { font-size: 0.65rem; color: var(--text-muted); display: block; }
+        .breakdown-item strong { font-size: 0.85rem; }
+
+        .affordability-meter {
+            margin-top: 1.5rem;
+            height: 8px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .affordability-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease, background 0.5s ease;
+        }
+
+        /* Features strip */
+        .features-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+        }
+
+        .feature-item {
+            text-align: center;
+            padding: 1.5rem 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            transition: all var(--transition);
+        }
+
+        .feature-item:hover {
+            border-color: var(--border-strong);
+            transform: translateY(-3px);
+        }
+
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 0.85rem;
+            border-radius: 14px;
+            background: rgba(59, 130, 246, 0.12);
+            display: grid;
+            place-items: center;
+            font-size: 1.1rem;
+            color: var(--accent-bright);
+        }
+
+        .feature-item h4 {
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+        }
+
+        .feature-item p { font-size: 0.75rem; color: var(--text-muted); }
+
+        /* CTA block */
+        .cta-block {
+            background: linear-gradient(135deg, rgba(29,78,216,0.85), rgba(3,7,18,0.92)),
+                        url('https://images.unsplash.com/photo-1514565131-fce0801e5785?w=1400&auto=format&fit=crop&q=80') center/cover no-repeat;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-xl);
+            padding: 3rem 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-block::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(59,130,246,0.15) 0%, transparent 65%);
+            pointer-events: none;
+        }
+
+        .cta-block h3 {
+            font-size: 1.75rem;
+            margin-bottom: 0.75rem;
+            position: relative;
+        }
+
+        .cta-block p {
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        /* Footer */
+        footer {
+            position: relative;
+            background: rgba(3, 7, 18, 0.95);
+            border-top: 1px solid var(--border);
+            padding: 3rem 1.5rem 2rem;
+        }
+
+        .footer-grid {
+            max-width: 1320px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .footer-brand p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-top: 0.75rem;
+            max-width: 280px;
+        }
+
+        .footer-col h4 {
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
+        .footer-col a {
+            display: block;
+            color: var(--text);
+            text-decoration: none;
+            font-size: 0.85rem;
+            padding: 0.3rem 0;
+            opacity: 0.75;
+            transition: opacity var(--transition), color var(--transition);
+        }
+
+        .footer-col a:hover { opacity: 1; color: var(--accent-bright); }
+
+        .footer-bottom {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 1rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .social-links { display: flex; gap: 0.75rem; }
+
+        .social-links a {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            display: grid;
+            place-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: all var(--transition);
+        }
+
+        .social-links a:hover {
+            border-color: var(--border-strong);
+            color: var(--accent-bright);
+        }
+
+        /* Trust strip */
+        .trust-strip {
+            padding: 1.5rem 0;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            background: rgba(3, 7, 18, 0.75);
+            backdrop-filter: blur(12px);
+            overflow: hidden;
+            position: relative;
+            z-index: 25;
+        }
+
+        .trust-track {
+            display: flex;
+            gap: 3rem;
+            animation: marquee 28s linear infinite;
+            width: max-content;
+        }
+
+        .trust-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .trust-item i { color: var(--accent-bright); font-size: 1rem; }
+
+        @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Testimonials */
+        .testimonials-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.25rem;
+        }
+
+        .testimonial-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            position: relative;
+            transition: border-color var(--transition), transform var(--transition);
+        }
+
+        .testimonial-card:hover {
+            border-color: var(--border-strong);
+            transform: translateY(-3px);
+        }
+
+        .testimonial-card::before {
+            content: '\201C';
+            position: absolute;
+            top: 0.75rem;
+            right: 1.25rem;
+            font-family: var(--font-display);
+            font-size: 3rem;
+            line-height: 1;
+            color: rgba(59, 130, 246, 0.15);
+        }
+
+        .testimonial-text {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 1.25rem;
+            line-height: 1.7;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .author-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 2px solid var(--border);
+        }
+
+        .author-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .author-name { font-size: 0.85rem; font-weight: 600; }
+        .author-role { font-size: 0.7rem; color: var(--text-muted); }
+
+        .stars { color: var(--warning); font-size: 0.7rem; margin-bottom: 0.75rem; letter-spacing: 2px; }
+
+        /* Back to city FAB */
+        .fab-city {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 90;
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #2563eb, #0891b2);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: white;
+            display: grid;
+            place-items: center;
+            font-size: 1.1rem;
+            cursor: pointer;
+            box-shadow: 0 8px 32px var(--accent-glow);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(16px) scale(0.9);
+            transition: all var(--transition);
+        }
+
+        .fab-city.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+
+        .fab-city:hover { transform: translateY(-3px) scale(1.05); }
+
+        .fab-city::after {
+            content: 'Back to City';
+            position: absolute;
+            right: calc(100% + 10px);
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.75rem;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity var(--transition);
+        }
+
+        .fab-city:hover::after { opacity: 1; }
+
+        /* Search results toast */
+        .search-toast {
+            position: fixed;
+            top: calc(var(--nav-h) + 12px);
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            z-index: 150;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-pill);
+            padding: 0.5rem 1.25rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            opacity: 0;
+            visibility: hidden;
+            transition: all var(--transition);
+            backdrop-filter: blur(16px);
+        }
+
+        .search-toast.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .search-toast strong { color: var(--accent-bright); }
+
+        /* Reveal animations */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .grid-3 .reveal:nth-child(2) { transition-delay: 0.08s; }
+        .grid-3 .reveal:nth-child(3) { transition-delay: 0.16s; }
+        .testimonials-grid .reveal:nth-child(2) { transition-delay: 0.1s; }
+        .testimonials-grid .reveal:nth-child(3) { transition-delay: 0.2s; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+            .reveal { opacity: 1; transform: none; }
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .hero-grid { grid-template-columns: 1fr; }
+            .hero-panel { max-width: 480px; }
+            .testimonials-grid { grid-template-columns: 1fr; }
+            .mortgage-section { grid-template-columns: 1fr; }
+            .features-strip { grid-template-columns: repeat(2, 1fr); }
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+            .city-hud { width: 240px; }
+            .nav3d-panel { width: 220px; }
+        }
+
+        @media (max-width: 768px) {
+            .nav-search, .nav-links { display: none; }
+            .menu-toggle { display: grid; place-items: center; }
+            .nav-links.open {
+                display: flex;
+                flex-direction: column;
+                position: absolute;
+                top: var(--nav-h);
+                left: 0;
+                right: 0;
+                background: rgba(3,7,18,0.97);
+                padding: 1rem;
+                border-bottom: 1px solid var(--border);
+            }
+            .hero-stats { grid-template-columns: 1fr; }
+            .features-strip { grid-template-columns: 1fr; }
+            .footer-grid { grid-template-columns: 1fr; }
+            .city-hud, .nav3d-panel, .minimap { display: none; }
+            .orbit-hint { display: none; }
+            .section-header { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="page-loader" id="pageLoader">
+    <div style="text-align:center;">
+        <div class="loader-ring"></div>
+        <div class="loader-text">Loading Digital Twin</div>
+    </div>
+</div>
+
+<div class="ambient" aria-hidden="true">
+    <div class="ambient-orb"></div>
+    <div class="ambient-orb"></div>
+    <div class="ambient-orb"></div>
+</div>
+
+<div class="scroll-progress" id="scrollProgress"></div>
+<div class="search-toast" id="searchToast"></div>
+
+<div id="canvas-container"></div>
+
+<!-- 3D Navigation Panel -->
+<aside class="nav3d-panel" id="nav3dPanel" aria-label="3D city navigation">
+    <div class="nav3d-header">
+        <h2><i class="fas fa-compass-drafting"></i> 3D Navigation</h2>
+        <button class="tour-btn" id="tourBtn" title="Auto tour districts"><i class="fas fa-route"></i> Tour</button>
+    </div>
+    <div class="camera-presets">
+        <button class="preset-btn active" data-preset="orbit" title="Orbit view"><i class="fas fa-globe"></i> Orbit</button>
+        <button class="preset-btn" data-preset="birdseye" title="Bird's eye"><i class="fas fa-eye"></i> Aerial</button>
+        <button class="preset-btn" data-preset="street" title="Street level"><i class="fas fa-street-view"></i> Street</button>
+        <button class="preset-btn" data-preset="close" title="Close-up"><i class="fas fa-magnifying-glass"></i> Close</button>
+    </div>
+    <div class="nav3d-zoom">
+        <button class="zoom-btn" id="zoomOut" aria-label="Zoom out"><i class="fas fa-minus"></i></button>
+        <input type="range" class="zoom-slider" id="zoomSlider" min="4" max="28" value="18" aria-label="Zoom level">
+        <button class="zoom-btn" id="zoomIn" aria-label="Zoom in"><i class="fas fa-plus"></i></button>
+    </div>
+    <div class="nav3d-districts" id="nav3dDistricts"></div>
+    <div class="nav3d-footer">
+        <button class="nav3d-action" id="resetView"><i class="fas fa-rotate-left"></i> Reset</button>
+        <button class="nav3d-action primary" id="exploreBtn"><i class="fas fa-vr-cardboard"></i> Explore</button>
+    </div>
+    <div class="keyboard-hints">
+        <kbd>Click</kbd> select district · <kbd>1–7</kbd> jump · <kbd>←→</kbd> prev/next<br>
+        <kbd>+/-</kbd> zoom · <kbd>R</kbd> reset · <kbd>T</kbd> tour · <kbd>E</kbd> explore
+    </div>
+</aside>
+
+<!-- Minimap -->
+<div class="minimap" id="minimap">
+    <span class="minimap-label">City Map</span>
+    <canvas id="minimapCanvas" width="124" height="124"></canvas>
+</div>
+
+<!-- District Info Popup -->
+<div class="district-popup" id="districtPopup" role="dialog" aria-label="District details">
+    <div class="popup-header">
+        <h3><span class="popup-dot" id="popupDot"></span> <span id="popupName">District</span></h3>
+        <button class="popup-close" id="popupClose" aria-label="Close"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="popup-stats">
+        <div class="popup-stat"><div class="popup-stat-value" id="popupDemand">—</div><div class="popup-stat-label">Demand</div></div>
+        <div class="popup-stat"><div class="popup-stat-value" id="popupHeat">—</div><div class="popup-stat-label">Heat Index</div></div>
+        <div class="popup-stat"><div class="popup-stat-value" id="popupListingCount">—</div><div class="popup-stat-label">Listings</div></div>
+    </div>
+    <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.85rem;" id="popupDesc"></p>
+    <div class="popup-actions">
+        <button class="btn btn-ghost" id="popupFly"><i class="fas fa-location-crosshairs"></i> Fly To</button>
+        <a href="#rent" class="btn btn-primary" id="popupListingsBtn"><i class="fas fa-building"></i> View Listings</a>
+    </div>
+</div>
+
+<div class="explore-bar" id="exploreBar">
+    <i class="fas fa-cube"></i> 3D Explore Mode — navigate freely
+    <button id="exitExplore">Exit <kbd style="margin-left:4px;background:rgba(0,0,0,0.2);padding:1px 5px;border-radius:4px;">Esc</kbd></button>
+</div>
+
+<!-- 3D City HUD -->
+<aside class="city-hud" id="cityHud" aria-label="City visualization controls">
+    <div class="hud-title"><i class="fas fa-layer-group"></i> City Overlays</div>
+    <div class="overlay-tabs">
+        <button class="overlay-btn active" data-mode="default"><i class="fas fa-city"></i> Districts</button>
+        <button class="overlay-btn" data-mode="heatmap"><i class="fas fa-fire"></i> Heatmap</button>
+        <button class="overlay-btn" data-mode="demand"><i class="fas fa-chart-bar"></i> Demand</button>
+        <button class="overlay-btn" data-mode="afford"><i class="fas fa-wallet"></i> Affordability</button>
+    </div>
+    <div class="legend" id="hudLegend"></div>
+    <div class="hud-hint"><i class="fas fa-hand-pointer"></i> Use 3D Navigation panel · Click districts to fly</div>
+</aside>
+
+<div class="orbit-hint" id="orbitHint">
+    <i class="fas fa-hand-pointer"></i> Click districts · Drag to orbit · Scroll for content
+</div>
+
+<!-- Navigation -->
+<nav class="nav" id="mainNav">
+    <div class="nav-inner">
+        <a href="#" class="logo">
+            <span class="logo-icon"><i class="fas fa-cube"></i></span>
+            Veridian Twin
+        </a>
+        <div class="nav-search">
+            <i class="fas fa-search"></i>
+            <input type="search" id="navSearch" placeholder="Search districts, listings..." aria-label="Search">
+        </div>
+        <div class="nav-links" id="navLinks">
+            <a href="#" id="nav3dLink">3D City</a>
+            <a href="#rent">Rentals</a>
+            <a href="#sell">For Sale</a>
+            <a href="#mortgage">Affordability</a>
+        </div>
+        <a href="#rent" class="nav-cta">Get Started</a>
+        <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu"><i class="fas fa-bars"></i></button>
+    </div>
+</nav>
+
+<div class="content-overlay">
+
+    <!-- Hero -->
+    <section class="hero-section">
+        <div class="hero-grid">
+            <div class="hero-content reveal">
+                <div class="hero-badge"><span class="pulse"></span> Live Digital Twin · 7 Districts</div>
+                <h1>Explore Every Opportunity<em>In One Living City</em></h1>
+                <p class="hero-sub">Navigate a real-time 3D metropolis. Uncover rental demand, investment heatmaps, and AI-powered forecasts — all in one immersive platform.</p>
+                <div class="hero-stats">
+                    <div class="stat-card">
+                        <div class="stat-number" data-count="2847">0</div>
+                        <div class="stat-label">Active Listings</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" data-count="94" data-suffix="%">0</div>
+                        <div class="stat-label">Occupancy Rate</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" data-count="2.8" data-prefix="$" data-suffix="B">0</div>
+                        <div class="stat-label">Transaction Volume</div>
+                    </div>
+                </div>
+                <div class="cta-group">
+                    <button type="button" class="btn btn-primary" id="heroExplore"><i class="fas fa-cube"></i> Enter 3D City</button>
+                    <a href="#rent" class="btn btn-ghost"><i class="fas fa-building"></i> Browse Listings</a>
+                </div>
+            </div>
+            <div class="hero-panel reveal">
+                <div class="hero-showcase">
+                    <img src="https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=900&auto=format&fit=crop&q=80" alt="Futuristic city skyline at dusk" loading="eager">
+                    <div class="hero-showcase-overlay">
+                        <span class="hero-showcase-label"><i class="fas fa-satellite-dish"></i> Live Twin Feed</span>
+                    </div>
+                </div>
+                <div class="hero-panel-inner">
+                    <div class="hero-panel-header">
+                        <h3>District Pulse</h3>
+                        <span class="live-tag">LIVE</span>
+                    </div>
+                    <div class="district-list" id="districtList"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Trust Strip -->
+    <div class="trust-strip reveal">
+        <div class="trust-track">
+            <span class="trust-item"><i class="fas fa-shield-halved"></i> SOC 2 Certified Data</span>
+            <span class="trust-item"><i class="fas fa-building-columns"></i> $2.8B Transaction Volume</span>
+            <span class="trust-item"><i class="fas fa-users"></i> 12,000+ Active Investors</span>
+            <span class="trust-item"><i class="fas fa-robot"></i> AI Models Updated Every 15 Min</span>
+            <span class="trust-item"><i class="fas fa-map-location-dot"></i> 7 Live District Overlays</span>
+            <span class="trust-item"><i class="fas fa-star"></i> 4.9/5 Platform Rating</span>
+            <span class="trust-item"><i class="fas fa-shield-halved"></i> SOC 2 Certified Data</span>
+            <span class="trust-item"><i class="fas fa-building-columns"></i> $2.8B Transaction Volume</span>
+            <span class="trust-item"><i class="fas fa-users"></i> 12,000+ Active Investors</span>
+            <span class="trust-item"><i class="fas fa-robot"></i> AI Models Updated Every 15 Min</span>
+            <span class="trust-item"><i class="fas fa-map-location-dot"></i> 7 Live District Overlays</span>
+            <span class="trust-item"><i class="fas fa-star"></i> 4.9/5 Platform Rating</span>
+        </div>
+    </div>
+
+    <!-- Rentals -->
+    <section id="rent" class="section">
+        <div class="container">
+            <div class="section-header reveal">
+                <div>
+                    <div class="section-eyebrow">Curated Living</div>
+                    <h2 class="section-title">Premium Rentals</h2>
+                    <p class="section-desc">Hand-picked properties with real-time demand scores and walkability ratings.</p>
+                </div>
+                <div class="filter-tabs">
+                    <button class="filter-tab active">All</button>
+                    <button class="filter-tab">Luxury</button>
+                    <button class="filter-tab">Smart Home</button>
+                </div>
+            </div>
+            <div class="grid-3">
+                <article class="property-card reveal" data-search="aether core penthouse rental 3250 tech corridor">
+                    <div class="card-visual">
+                        <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800&auto=format&fit=crop&q=80" alt="Luxury penthouse interior with city views" loading="lazy">
+                        <span class="card-tag">AETHER CORE</span>
+                        <button class="card-fav" aria-label="Save listing"><i class="far fa-heart"></i></button>
+                        <div class="card-view-overlay"><span><i class="fas fa-map-pin"></i> View on City Map</span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3>Aether Core Penthouse</h3>
+                        <div class="price">$3,250<span>/mo</span></div>
+                        <div class="card-specs">
+                            <span class="spec-chip">2 Bed</span>
+                            <span class="spec-chip">2 Bath</span>
+                            <span class="spec-chip">1,250 sqft</span>
+                        </div>
+                        <span class="badge success"><i class="fas fa-arrow-trend-up"></i> +8.2% YoY</span>
+                        <div class="card-footer">
+                            <span><i class="fas fa-location-dot"></i> Walk Score 96</span>
+                            <span><i class="fas fa-circle-check" style="color:var(--success)"></i> Available now</span>
+                        </div>
+                    </div>
+                </article>
+                <article class="property-card reveal" data-search="waterfront gardens villa rental 4100 lake dock">
+                    <div class="card-visual">
+                        <img src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800&auto=format&fit=crop&q=80" alt="Waterfront villa with pool and ocean view" loading="lazy">
+                        <span class="card-tag">WATERFRONT</span>
+                        <button class="card-fav" aria-label="Save listing"><i class="far fa-heart"></i></button>
+                        <div class="card-view-overlay"><span><i class="fas fa-map-pin"></i> View on City Map</span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3>Waterfront Gardens Villa</h3>
+                        <div class="price">$4,100<span>/mo</span></div>
+                        <div class="card-specs">
+                            <span class="spec-chip">3 Bed</span>
+                            <span class="spec-chip">3 Bath</span>
+                            <span class="spec-chip">1,890 sqft</span>
+                        </div>
+                        <span class="badge warning"><i class="fas fa-fire"></i> High demand</span>
+                        <div class="card-footer">
+                            <span><i class="fas fa-anchor"></i> Private dock</span>
+                            <span>Yield 6.8%</span>
+                        </div>
+                    </div>
+                </article>
+                <article class="property-card reveal" data-search="tech innovation loft rental 4950 silicon fiber ev">
+                    <div class="card-visual">
+                        <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800&auto=format&fit=crop&q=80" alt="Luxury penthouse interior with city views" loading="lazy">
+                        <span class="card-tag">TECH INNOVATION</span>
+                        <button class="card-fav" aria-label="Save listing"><i class="far fa-heart"></i></button>
+                        <div class="card-view-overlay"><span><i class="fas fa-map-pin"></i> View on City Map</span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3>Tech Innovation Loft</h3>
+                        <div class="price">$4,950<span>/mo</span></div>
+                        <div class="card-specs">
+                            <span class="spec-chip">3 Bed</span>
+                            <span class="spec-chip">3.5 Bath</span>
+                            <span class="spec-chip">2,100 sqft</span>
+                        </div>
+                        <span class="badge"><i class="fas fa-chart-line"></i> +12% ROI forecast</span>
+                        <div class="card-footer">
+                            <span><i class="fas fa-wifi"></i> Fiber 10G</span>
+                            <span><i class="fas fa-charging-station"></i> EV included</span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+            <div style="text-align:center; margin-top:2.5rem;" class="reveal">
+                <a href="#" class="btn btn-primary"><i class="fas fa-arrow-right"></i> View All 140+ Rentals</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- For Sale -->
+    <section id="sell" class="section">
+        <div class="container">
+            <div class="section-header reveal">
+                <div>
+                    <div class="section-eyebrow">Investment Grade</div>
+                    <h2 class="section-title">Properties For Sale</h2>
+                    <p class="section-desc">Institutional-quality assets with cap rates, NOI projections, and 1031 eligibility.</p>
+                </div>
+            </div>
+            <div class="grid-3">
+                <article class="property-card reveal" data-search="neo finance tower sale 785000 investment cap rate">
+                    <div class="card-visual">
+                        <img src="https://images.unsplash.com/photo-1486325212027-8081e485255e?w=800&auto=format&fit=crop&q=80" alt="Neo Finance district high-rise tower" loading="lazy">
+                        <span class="card-tag">NEO FINANCE</span>
+                        <button class="card-fav" aria-label="Save listing"><i class="far fa-heart"></i></button>
+                        <div class="card-view-overlay"><span><i class="fas fa-map-pin"></i> View on City Map</span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3>Neo Finance Tower Residence</h3>
+                        <div class="price">$785,000</div>
+                        <div class="card-specs">
+                            <span class="spec-chip">2 Bed · 2 Bath</span>
+                            <span class="spec-chip">1,340 sqft</span>
+                        </div>
+                        <span class="badge">Cap Rate 6.2%</span>
+                        <div class="card-footer">
+                            <span><i class="fas fa-arrow-trend-up"></i> +9.5% growth</span>
+                            <span>Concierge + Gym</span>
+                        </div>
+                    </div>
+                </article>
+                <article class="property-card reveal" data-search="green quarter estate sale 649000 eco family school">
+                    <div class="card-visual">
+                        <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800&auto=format&fit=crop&q=80" alt="Luxury penthouse interior with city views" loading="lazy">
+                        <span class="card-tag">GREEN QUARTER</span>
+                        <button class="card-fav" aria-label="Save listing"><i class="far fa-heart"></i></button>
+                        <div class="card-view-overlay"><span><i class="fas fa-map-pin"></i> View on City Map</span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3>Green Quarter Family Estate</h3>
+                        <div class="price">$649,000</div>
+                        <div class="card-specs">
+                            <span class="spec-chip">4 Bed · 3 Bath</span>
+                            <span class="spec-chip">2,400 sqft</span>
+                        </div>
+                        <span class="badge success">Eco Platinum</span>
+                        <div class="card-footer">
+                            <span><i class="fas fa-school"></i> Top schools</span>
+                            <span>Yield 7.2%</span>
+                        </div>
+                    </div>
+                </article>
+                <article class="property-card reveal" data-search="sky harbor mixed use sale 1250000 commercial 1031">
+                    <div class="card-visual">
+                        <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&auto=format&fit=crop&q=80" alt="Sky Harbor mixed-use commercial building" loading="lazy">
+                        <span class="card-tag">SKY HARBOR</span>
+                        <button class="card-fav" aria-label="Save listing"><i class="far fa-heart"></i></button>
+                        <div class="card-view-overlay"><span><i class="fas fa-map-pin"></i> View on City Map</span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3>Sky Harbor Mixed-Use Asset</h3>
+                        <div class="price">$1,250,000</div>
+                        <div class="card-specs">
+                            <span class="spec-chip">Commercial + 2 units</span>
+                            <span class="spec-chip">3,500 sqft</span>
+                        </div>
+                        <span class="badge warning">1031 Eligible</span>
+                        <div class="card-footer">
+                            <span>NOI $78,200</span>
+                            <span>5yr ROI +14%</span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+            <div class="market-banner reveal">
+                <div class="market-stat"><span class="market-stat-value">+6.8%</span><span class="market-stat-label">Median Price YoY</span></div>
+                <div class="market-stat"><span class="market-stat-value">-2.1%</span><span class="market-stat-label">Inventory Change</span></div>
+                <div class="market-stat"><span class="market-stat-value">4</span><span class="market-stat-label">Premium Districts · Seller's Market</span></div>
+                <div style="margin-left:auto; font-size:0.85rem; color:var(--text-muted);"><i class="fas fa-chart-pie"></i> Market Snapshot 2025</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Mortgage Affordability -->
+    <section id="mortgage" class="section">
+        <div class="container">
+            <div class="section-header reveal">
+                <div>
+                    <div class="section-eyebrow">Financial Planning</div>
+                    <h2 class="section-title">Mortgage Affordability Overlay</h2>
+                    <p class="section-desc">Calculate monthly payments and see how districts align with your budget.</p>
+                </div>
+            </div>
+            <div class="mortgage-section reveal">
+                <form class="calc-form" id="mortgageForm">
+                    <div class="form-group">
+                        <label for="homePrice">Home Price</label>
+                        <input type="number" id="homePrice" value="650000" min="100000" step="10000">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="downPayment">Down Payment (%)</label>
+                            <input type="number" id="downPayment" value="20" min="0" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label for="interestRate">Interest Rate (%)</label>
+                            <input type="number" id="interestRate" value="6.5" min="0" max="20" step="0.1">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="loanTerm">Loan Term (years)</label>
+                            <select id="loanTerm">
+                                <option value="15">15 years</option>
+                                <option value="30" selected>30 years</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="annualIncome">Annual Income</label>
+                            <input type="number" id="annualIncome" value="120000" min="30000" step="5000">
+                        </div>
+                    </div>
+                </form>
+                <div class="calc-result">
+                    <div class="calc-result-visual">
+                        <img src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&auto=format&fit=crop&q=80" alt="Modern home keys and property investment" loading="lazy">
+                    </div>
+                    <div class="calc-result-body">
+                    <div class="calc-result-label">Estimated Monthly Payment</div>
+                    <div class="calc-result-value" id="monthlyPayment">$0</div>
+                    <div class="calc-breakdown">
+                        <div class="breakdown-item"><span>Principal & Interest</span><strong id="piBreakdown">—</strong></div>
+                        <div class="breakdown-item"><span>Down Payment</span><strong id="downBreakdown">—</strong></div>
+                        <div class="breakdown-item"><span>Loan Amount</span><strong id="loanBreakdown">—</strong></div>
+                    </div>
+                    <div style="margin-top:1.25rem; text-align:left;">
+                        <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-muted); margin-bottom:6px;">
+                            <span>Affordability Score</span>
+                            <span id="affordLabel">—</span>
+                        </div>
+                        <div class="affordability-meter">
+                            <div class="affordability-fill" id="affordFill" style="width:0%; background:var(--success);"></div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section class="section">
+        <div class="container">
+            <div class="section-header reveal" style="text-align:center; justify-content:center;">
+                <div>
+                    <div class="section-eyebrow">Trusted by Professionals</div>
+                    <h2 class="section-title">What Investors Are Saying</h2>
+                </div>
+            </div>
+            <div class="testimonials-grid reveal">
+                <div class="testimonial-card">
+                    <div class="stars">★★★★★</div>
+                    <p class="testimonial-text">The 3D city overlay changed how we evaluate deals. Seeing demand heatmaps district-by-district cut our research time in half.</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar"><img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=80&auto=format&fit=crop&q=80" alt="Maya Kowalski"></div>
+                        <div><div class="author-name">Maya Kowalski</div><div class="author-role">Portfolio Manager, Apex Capital</div></div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="stars">★★★★★</div>
+                    <p class="testimonial-text">AI forecasts flagged Tech Corridor three months before the market moved. Veridian Twin is now our primary due diligence tool.</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar"><img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&auto=format&fit=crop&q=80" alt="James Rivera"></div>
+                        <div><div class="author-name">James Rivera</div><div class="author-role">Real Estate Analyst, Horizon Fund</div></div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="stars">★★★★★</div>
+                    <p class="testimonial-text">The affordability overlay alone saved us from two overpriced acquisitions. Clean UI, institutional-grade data — exactly what we needed.</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar"><img src="https://images.unsplash.com/photo-1580489944761-15a19d654956?w=80&auto=format&fit=crop&q=80" alt="Sarah Lin"></div>
+                        <div><div class="author-name">Sarah Lin</div><div class="author-role">Director, Meridian Properties</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Why Veridian -->
+    <section class="section">
+        <div class="container">
+            <div class="section-header reveal" style="text-align:center; justify-content:center;">
+                <div>
+                    <div class="section-eyebrow">Platform Advantages</div>
+                    <h2 class="section-title">Built for Modern Investors</h2>
+                </div>
+            </div>
+            <div class="features-strip reveal">
+                <div class="feature-item">
+                    <div class="feature-icon"><i class="fas fa-cube"></i></div>
+                    <h4>Digital Twin City</h4>
+                    <p>Explore 7 districts in real-time 3D with live data overlays</p>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon"><i class="fas fa-fire"></i></div>
+                    <h4>Property Heatmaps</h4>
+                    <p>Visualize price density and investment hotspots instantly</p>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon"><i class="fas fa-brain"></i></div>
+                    <h4>AI Forecasts</h4>
+                    <p>Predictive ROI models updated every 15 minutes</p>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon"><i class="fas fa-shield-halved"></i></div>
+                    <h4>Verified Data</h4>
+                    <p>Institutional-grade analytics from 50+ data sources</p>
+                </div>
+            </div>
+            <div class="cta-block reveal" style="margin-top:3rem;">
+                <h3>Ready to explore the living city?</h3>
+                <p>Join 12,000+ investors who use Veridian Twin to find their next opportunity.</p>
+                <div class="cta-group" style="justify-content:center;">
+                    <a href="#rent" class="btn btn-primary"><i class="fas fa-compass"></i> Start Exploring</a>
+                    <a href="#" class="btn btn-ghost"><i class="fas fa-calendar"></i> Book a Demo</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a href="#" class="logo"><span class="logo-icon"><i class="fas fa-cube"></i></span> Veridian Twin</a>
+                <p>Next-generation real estate intelligence. One living city, every opportunity.</p>
+            </div>
+            <div class="footer-col">
+                <h4>Platform</h4>
+                <a href="#rent">Rentals</a>
+                <a href="#sell">For Sale</a>
+                <a href="#mortgage">Affordability</a>
+            </div>
+            <div class="footer-col">
+                <h4>Company</h4>
+                <a href="#">About</a>
+                <a href="#">Careers</a>
+                <a href="#">Press</a>
+                <a href="#">Contact</a>
+            </div>
+            <div class="footer-col">
+                <h4>Legal</h4>
+                <a href="#">Privacy</a>
+                <a href="#">Terms</a>
+                <a href="#">Licenses</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>&copy; 2025 Veridian Twin · 350 Mission St, San Francisco, CA</span>
+            <div class="social-links">
+                <a href="#" aria-label="Twitter"><i class="fab fa-x-twitter"></i></a>
+                <a href="#" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                <a href="#" aria-label="GitHub"><i class="fab fa-github"></i></a>
+            </div>
+        </div>
+    </footer>
+</div>
+
+<button class="fab-city" id="fabCity" aria-label="Back to 3D city view"><i class="fas fa-cube"></i></button>
+
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+    const districts = [
+        { name: 'AETHER CORE', short: 'Aether', pos: [-4.2, 0, -3.2], color: 0xff4d6d, demand: 0.89, afford: 0.62, heat: 0.91, listings: 412, desc: 'Premium tech corridor with smart-home penthouses and highest walkability scores.' },
+        { name: 'NEO FINANCE', short: 'Neo', pos: [4.5, 0, -2.8], color: 0xff8c4a, demand: 0.78, afford: 0.55, heat: 0.82, listings: 287, desc: 'Financial district towers with concierge services and strong cap-rate fundamentals.' },
+        { name: 'RESIDENTIAL HAVEN', short: 'Haven', pos: [-3.2, 0, 4.5], color: 0xffb347, demand: 0.95, afford: 0.78, heat: 0.74, listings: 356, desc: 'Family-friendly zone with top schools, parks, and stable rental cash flow.' },
+        { name: 'TECH INNOVATION', short: 'Tech', pos: [5.4, 0, 4.0], color: 0x6eff9e, demand: 0.93, afford: 0.48, heat: 0.96, listings: 198, desc: 'Silicon Hills hub — highest ROI forecast with fiber infrastructure and EV amenities.' },
+        { name: 'WATERFRONT', short: 'Water', pos: [-1.8, 0, -5.9], color: 0x66bbff, demand: 0.81, afford: 0.52, heat: 0.85, listings: 164, desc: 'Lakefront luxury villas with private docks and strong seasonal demand.' },
+        { name: 'SKY HARBOR', short: 'Sky', pos: [0.6, 0, 6.8], color: 0xdd88ff, demand: 0.87, afford: 0.41, heat: 0.88, listings: 143, desc: 'Mixed-use commercial assets with 1031 exchange eligibility and high NOI.' },
+        { name: 'GREEN QUARTER', short: 'Green', pos: [-5.8, 0, 2.4], color: 0x7ddf64, demand: 0.84, afford: 0.82, heat: 0.69, listings: 221, desc: 'Eco-certified estates with solar, gardens, and the best affordability index.' }
+    ];
+
+    const cameraPresets = {
+        orbit:   (dist) => ({ pos: [dist.pos[0] + 7, 6, dist.pos[2] + 10], target: [dist.pos[0], 2, dist.pos[2]] }),
+        birdseye:(dist) => ({ pos: [dist.pos[0], 20, dist.pos[2] + 0.5], target: [dist.pos[0], 0, dist.pos[2]] }),
+        street:  (dist) => ({ pos: [dist.pos[0] + 3, 2.2, dist.pos[2] + 5], target: [dist.pos[0], 1.5, dist.pos[2]] }),
+        close:   (dist) => ({ pos: [dist.pos[0] + 4, 4, dist.pos[2] + 6], target: [dist.pos[0], 3, dist.pos[2]] }),
+        overview:() => ({ pos: [13, 9, 18], target: [0, 2.2, 0] })
+    };
+
+    let currentMode = 'default';
+    let currentPreset = 'orbit';
+    let selectedDistrictIdx = 0;
+    let tourActive = false;
+    let tourInterval = null;
+    let exploreMode = false;
+    let flyAnim = null;
+    const districtMeshes = [];
+    const clickableMeshes = [];
+    const districtRings = [];
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    const legends = {
+        default: districts.map(d => ({ color: `#${d.color.toString(16).padStart(6,'0')}`, label: d.name })),
+        heatmap: [
+            { color: '#ef4444', label: 'Very Hot (>90%)' },
+            { color: '#f97316', label: 'Hot (75–90%)' },
+            { color: '#eab308', label: 'Warm (60–75%)' },
+            { color: '#22c55e', label: 'Moderate (<60%)' }
+        ],
+        demand: [
+            { color: '#3b82f6', label: 'High Demand (90+)' },
+            { color: '#6366f1', label: 'Strong (80–89)' },
+            { color: '#8b5cf6', label: 'Moderate (70–79)' },
+            { color: '#64748b', label: 'Stable (<70)' }
+        ],
+        afford: [
+            { color: '#22c55e', label: 'Highly Affordable' },
+            { color: '#84cc16', label: 'Affordable' },
+            { color: '#eab308', label: 'Moderate' },
+            { color: '#ef4444', label: 'Premium / Low Afford.' }
+        ]
+    };
+
+    function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+    function flyToDistrict(idx, preset = currentPreset, duration = 1400) {
+        const dist = districts[idx];
+        if (!dist) return;
+        selectedDistrictIdx = idx;
+        const cfg = preset === 'overview' ? cameraPresets.overview() : cameraPresets[preset](dist);
+        flyAnim = {
+            start: performance.now(),
+            duration,
+            fromPos: camera.position.clone(),
+            fromTarget: controls.target.clone(),
+            toPos: new THREE.Vector3(...cfg.pos),
+            toTarget: new THREE.Vector3(...cfg.target)
+        };
+        targetY = cfg.pos[1];
+        targetZ = cfg.pos[2];
+        updateNavUI(idx);
+        showDistrictPopup(dist);
+        highlightDistrict(idx);
+        if (!exploreMode) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function flyToOverview(duration = 1600) {
+        flyAnim = {
+            start: performance.now(),
+            duration,
+            fromPos: camera.position.clone(),
+            fromTarget: controls.target.clone(),
+            toPos: new THREE.Vector3(13, 9, 18),
+            toTarget: new THREE.Vector3(0, 2.2, 0)
+        };
+        targetY = 9;
+        targetZ = 18;
+        selectedDistrictIdx = -1;
+        updateNavUI(-1);
+        hideDistrictPopup();
+        clearHighlights();
+    }
+
+    function focusDistrict(distName) {
+        const idx = districts.findIndex(d => d.name === distName || d.short.toUpperCase() === distName);
+        if (idx >= 0) flyToDistrict(idx);
+    }
+
+    function updateNavUI(idx) {
+        document.querySelectorAll('.district-row').forEach((r, i) => {
+            r.classList.toggle('active', districts[i]?.name === districts[idx]?.name);
+        });
+        document.querySelectorAll('.nav3d-dist-btn').forEach((btn, i) => {
+            btn.classList.toggle('active', i === idx);
+        });
+    }
+
+    function highlightDistrict(idx) {
+        districtRings.forEach((ring, i) => {
+            ring.material.opacity = i === idx ? 0.85 : 0.25;
+            ring.material.emissive.setHex(i === idx ? 0x60a5fa : 0x1d4ed8);
+            ring.scale.set(i === idx ? 1.15 : 1, 1, i === idx ? 1.15 : 1);
+        });
+        districtMeshes.forEach(({ meshes }, i) => {
+            meshes.forEach(m => {
+                m.material.emissiveIntensity = i === idx ? 0.55 : (currentMode === 'default' ? 0.15 : 0.35);
+            });
+        });
+    }
+
+    function clearHighlights() {
+        districtRings.forEach(ring => {
+            ring.material.opacity = 0.35;
+            ring.scale.set(1, 1, 1);
+        });
+    }
+
+    function showDistrictPopup(dist) {
+        const color = `#${dist.color.toString(16).padStart(6, '0')}`;
+        document.getElementById('popupDot').style.background = color;
+        document.getElementById('popupName').textContent = dist.name;
+        document.getElementById('popupDemand').textContent = Math.round(dist.demand * 100) + '%';
+        document.getElementById('popupHeat').textContent = Math.round(dist.heat * 100);
+        document.getElementById('popupListingCount').textContent = dist.listings;
+        document.getElementById('popupDesc').textContent = dist.desc;
+        document.getElementById('districtPopup').classList.add('show');
+    }
+
+    function hideDistrictPopup() {
+        document.getElementById('districtPopup').classList.remove('show');
+    }
+
+    function toggleTour() {
+        tourActive = !tourActive;
+        document.getElementById('tourBtn').classList.toggle('active', tourActive);
+        if (tourActive) {
+            let step = selectedDistrictIdx >= 0 ? selectedDistrictIdx : 0;
+            flyToDistrict(step);
+            tourInterval = setInterval(() => {
+                step = (step + 1) % districts.length;
+                flyToDistrict(step);
+            }, 4500);
+        } else {
+            clearInterval(tourInterval);
+        }
+    }
+
+    function toggleExploreMode(on) {
+        exploreMode = on ?? !exploreMode;
+        document.body.classList.toggle('explore-mode', exploreMode);
+        document.getElementById('canvas-container').classList.toggle('explore-active', exploreMode);
+        if (exploreMode) {
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            document.getElementById('nav3dPanel').classList.remove('hidden');
+            document.getElementById('cityHud').classList.remove('hidden');
+            document.getElementById('minimap').classList.remove('hidden');
+        }
+    }
+
+    function getModeColor(dist) {
+        if (currentMode === 'heatmap') {
+            const h = dist.heat;
+            if (h > 0.9) return 0xef4444;
+            if (h > 0.75) return 0xf97316;
+            if (h > 0.6) return 0xeab308;
+            return 0x22c55e;
+        }
+        if (currentMode === 'demand') {
+            const d = dist.demand;
+            if (d > 0.9) return 0x3b82f6;
+            if (d > 0.8) return 0x6366f1;
+            if (d > 0.7) return 0x8b5cf6;
+            return 0x64748b;
+        }
+        if (currentMode === 'afford') {
+            const a = dist.afford;
+            if (a > 0.75) return 0x22c55e;
+            if (a > 0.6) return 0x84cc16;
+            if (a > 0.5) return 0xeab308;
+            return 0xef4444;
+        }
+        return dist.color;
+    }
+
+    function updateLegend(mode) {
+        const el = document.getElementById('hudLegend');
+        el.innerHTML = legends[mode].map(item =>
+            `<div class="legend-item"><span class="legend-dot" style="background:${item.color}"></span>${item.label}</div>`
+        ).join('');
+    }
+
+    function applyOverlayMode() {
+        districtMeshes.forEach(({ dist, meshes }) => {
+            const c = getModeColor(dist);
+            meshes.forEach(m => {
+                m.material.color.setHex(c);
+                m.material.emissive.setHex(currentMode === 'default' ? 0x111122 : c);
+                m.material.emissiveIntensity = currentMode === 'default' ? 0.15 : 0.35;
+            });
+        });
+        updateLegend(currentMode);
+    }
+
+    // Three.js setup
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x030712);
+    scene.fog = new THREE.FogExp2(0x030712, 0.002);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(13, 9, 18);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const labelRenderer = new CSS2DRenderer();
+    labelRenderer.setSize(window.innerWidth, window.innerHeight);
+    labelRenderer.domElement.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none;';
+    labelRenderer.domElement.style.pointerEvents = 'none';
+    container.appendChild(labelRenderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 2.2, 0);
+    controls.maxPolarAngle = Math.PI / 2.1;
+
+    scene.add(new THREE.AmbientLight(0x1a2538, 1));
+    const mainLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    mainLight.position.set(6, 14, 5);
+    mainLight.castShadow = true;
+    scene.add(mainLight);
+    const fillLight = new THREE.PointLight(0x3b82f6, 0.45, 40);
+    fillLight.position.set(-4, 8, 6);
+    scene.add(fillLight);
+
+    const gridHelper = new THREE.GridHelper(44, 28, 0x1e40af, 0x1e3a5f);
+    gridHelper.position.y = -1.2;
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = 0.2;
+    scene.add(gridHelper);
+
+    districts.forEach((dist, distIdx) => {
+        const meshes = [];
+        const group = new THREE.Group();
+        group.userData.districtIdx = distIdx;
+
+        const platform = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.8, 2.8, 0.15, 32),
+            new THREE.MeshStandardMaterial({ color: dist.color, transparent: true, opacity: 0.08, emissive: dist.color, emissiveIntensity: 0.1 })
+        );
+        platform.position.set(dist.pos[0], -0.05, dist.pos[2]);
+        platform.userData.districtIdx = distIdx;
+        group.add(platform);
+        meshes.push(platform);
+        clickableMeshes.push(platform);
+
+        for (let i = 0; i < 28; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const r = 2.0 * Math.sqrt(Math.random());
+            const h = 0.5 + Math.random() * 2.2;
+            const mat = new THREE.MeshStandardMaterial({ color: dist.color, metalness: 0.65, roughness: 0.35, emissive: 0x111122, emissiveIntensity: 0.15 });
+            const box = new THREE.Mesh(new THREE.BoxGeometry(0.28, h, 0.28), mat);
+            box.position.set(dist.pos[0] + Math.cos(angle) * r, h / 2 - 0.2, dist.pos[2] + Math.sin(angle) * r);
+            box.castShadow = true;
+            box.userData.districtIdx = distIdx;
+            group.add(box);
+            meshes.push(box);
+            clickableMeshes.push(box);
+        }
+        const towerMat = new THREE.MeshStandardMaterial({ color: dist.color, emissive: 0x4488ff, emissiveIntensity: 0.3, metalness: 0.5 });
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 2.8, 6), towerMat);
+        tower.position.set(dist.pos[0], 1.2, dist.pos[2]);
+        tower.userData.districtIdx = distIdx;
+        group.add(tower);
+        meshes.push(tower);
+        clickableMeshes.push(tower);
+        scene.add(group);
+
+        const ring = new THREE.Mesh(
+            new THREE.RingGeometry(2.0, 2.6, 32),
+            new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(dist.pos[0], -0.15, dist.pos[2]);
+        scene.add(ring);
+        districtRings.push(ring);
+
+        const div = document.createElement('div');
+        div.textContent = dist.short;
+        div.style.cssText = 'background:rgba(3,7,18,0.85);backdrop-filter:blur(8px);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:600;border:1px solid rgba(96,165,250,0.3);color:#dbeafe;font-family:Plus Jakarta Sans,sans-serif;cursor:pointer;pointer-events:auto;';
+        div.addEventListener('click', () => flyToDistrict(distIdx));
+        const label = new CSS2DObject(div);
+        label.position.set(dist.pos[0], 2.5, dist.pos[2]);
+        scene.add(label);
+
+        districtMeshes.push({ dist, meshes });
+    });
+
+    const particleGeo = new THREE.BufferGeometry();
+    const positions = [];
+    for (let i = 0; i < 1800; i++) {
+        positions.push((Math.random() - 0.5) * 55, Math.random() * 10, (Math.random() - 0.5) * 50);
+    }
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+    const particles = new THREE.Points(particleGeo, new THREE.PointsMaterial({ color: 0x60a5fa, size: 0.035, transparent: true, opacity: 0.3 }));
+    scene.add(particles);
+
+    updateLegend('default');
+
+    // Overlay buttons
+    document.querySelectorAll('.overlay-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.overlay-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentMode = btn.dataset.mode;
+            applyOverlayMode();
+        });
+    });
+
+    // District list in hero
+    const districtListEl = document.getElementById('districtList');
+    districts.forEach((dist, i) => {
+        const color = `#${dist.color.toString(16).padStart(6, '0')}`;
+        const row = document.createElement('div');
+        row.className = 'district-row' + (i === 0 ? ' active' : '');
+        row.innerHTML = `
+            <span class="district-color" style="background:${color}"></span>
+            <div class="district-info">
+                <div class="district-name">${dist.name}</div>
+                <div class="district-meta">Demand ${Math.round(dist.demand * 100)} · Heat ${Math.round(dist.heat * 100)}</div>
+            </div>
+            <div class="demand-bar"><div class="demand-fill" style="width:${dist.demand * 100}%"></div></div>`;
+        row.addEventListener('click', () => flyToDistrict(i));
+        districtListEl.appendChild(row);
+    });
+
+    // 3D Nav district buttons
+    const nav3dEl = document.getElementById('nav3dDistricts');
+    districts.forEach((dist, i) => {
+        const color = `#${dist.color.toString(16).padStart(6, '0')}`;
+        const btn = document.createElement('button');
+        btn.className = 'nav3d-dist-btn' + (i === 0 ? ' active' : '');
+        btn.innerHTML = `<span class="dot" style="background:${color}"></span><span class="label">${dist.short}</span><span class="idx">${i + 1}</span>`;
+        btn.addEventListener('click', () => flyToDistrict(i));
+        nav3dEl.appendChild(btn);
+    });
+
+    // 3D click raycasting
+    renderer.domElement.style.cursor = 'grab';
+    renderer.domElement.addEventListener('pointerdown', () => { renderer.domElement.style.cursor = 'grabbing'; });
+    renderer.domElement.addEventListener('pointerup', () => { renderer.domElement.style.cursor = 'grab'; });
+
+    renderer.domElement.addEventListener('click', (e) => {
+        if (e.target.closest('.nav3d-panel, .city-hud, .district-popup, .nav, .minimap')) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(clickableMeshes);
+        if (hits.length > 0 && hits[0].object.userData.districtIdx !== undefined) {
+            flyToDistrict(hits[0].object.userData.districtIdx);
+        }
+    });
+
+    // Minimap
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const mmCtx = minimapCanvas.getContext('2d');
+    const MM = 124;
+    const worldScale = 4.5;
+    const worldToMap = (x, z) => ({ x: MM / 2 + x * worldScale, y: MM / 2 + z * worldScale });
+
+    function drawMinimap() {
+        mmCtx.fillStyle = 'rgba(3, 7, 18, 0.9)';
+        mmCtx.fillRect(0, 0, MM, MM);
+        mmCtx.strokeStyle = 'rgba(96, 165, 250, 0.15)';
+        mmCtx.strokeRect(0, 0, MM, MM);
+        mmCtx.strokeStyle = 'rgba(96, 165, 250, 0.08)';
+        for (let i = 0; i <= 4; i++) {
+            const p = (MM / 4) * i;
+            mmCtx.beginPath(); mmCtx.moveTo(p, 0); mmCtx.lineTo(p, MM); mmCtx.stroke();
+            mmCtx.beginPath(); mmCtx.moveTo(0, p); mmCtx.lineTo(MM, p); mmCtx.stroke();
+        }
+        districts.forEach((dist, i) => {
+            const p = worldToMap(dist.pos[0], dist.pos[2]);
+            mmCtx.beginPath();
+            mmCtx.arc(p.x, p.y, i === selectedDistrictIdx ? 6 : 4, 0, Math.PI * 2);
+            mmCtx.fillStyle = `#${dist.color.toString(16).padStart(6, '0')}`;
+            mmCtx.fill();
+            if (i === selectedDistrictIdx) {
+                mmCtx.strokeStyle = '#fff';
+                mmCtx.lineWidth = 1.5;
+                mmCtx.stroke();
+            }
+        });
+        const camMap = worldToMap(controls.target.x, controls.target.z);
+        mmCtx.beginPath();
+        mmCtx.moveTo(camMap.x, camMap.y - 5);
+        mmCtx.lineTo(camMap.x + 4, camMap.y + 3);
+        mmCtx.lineTo(camMap.x - 4, camMap.y + 3);
+        mmCtx.closePath();
+        mmCtx.fillStyle = 'rgba(96, 165, 250, 0.9)';
+        mmCtx.fill();
+    }
+
+    minimapCanvas.addEventListener('click', (e) => {
+        const rect = minimapCanvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (MM / rect.width);
+        const my = (e.clientY - rect.top) * (MM / rect.height);
+        let closest = 0, minD = Infinity;
+        districts.forEach((dist, i) => {
+            const p = worldToMap(dist.pos[0], dist.pos[2]);
+            const d = Math.hypot(p.x - mx, p.y - my);
+            if (d < minD) { minD = d; closest = i; }
+        });
+        flyToDistrict(closest);
+    });
+
+    // Scroll camera
+    let targetY = 9, targetZ = 18;
+    window.addEventListener('scroll', () => {
+        if (exploreMode) return;
+        const max = document.body.scrollHeight - window.innerHeight;
+        const percent = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+        if (!flyAnim) {
+            targetY = Math.max(4.5, 9 - percent * 3.5);
+            targetZ = Math.max(8, 18 - percent * 6);
+            controls.target.set(percent * 1.2, 2 + percent * 0.5, 0);
+        }
+
+        document.getElementById('scrollProgress').style.width = `${percent * 100}%`;
+        document.getElementById('mainNav').classList.toggle('scrolled', window.scrollY > 40);
+
+        const hideHud = percent > 0.15 && !exploreMode;
+        document.getElementById('cityHud').classList.toggle('hidden', hideHud);
+        document.getElementById('nav3dPanel').classList.toggle('hidden', hideHud);
+        document.getElementById('minimap').classList.toggle('hidden', hideHud);
+        document.getElementById('orbitHint').style.opacity = hideHud ? '0' : '1';
+        document.getElementById('fabCity').classList.toggle('visible', window.scrollY > window.innerHeight * 0.4);
+
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            const href = link.getAttribute('href');
+            if (!href || href === '#') return;
+            const id = href.slice(1);
+            const section = document.getElementById(id);
+            if (section) {
+                const rect = section.getBoundingClientRect();
+                link.classList.toggle('active', rect.top <= 120 && rect.bottom > 120);
+            }
+        });
+    });
+
+    function animateCamera() {
+        if (flyAnim) {
+            const t = Math.min(1, (performance.now() - flyAnim.start) / flyAnim.duration);
+            const e = easeOutCubic(t);
+            camera.position.lerpVectors(flyAnim.fromPos, flyAnim.toPos, e);
+            controls.target.lerpVectors(flyAnim.fromTarget, flyAnim.toTarget, e);
+            if (t >= 1) flyAnim = null;
+        } else if (!exploreMode) {
+            camera.position.y += (targetY - camera.position.y) * 0.05;
+            camera.position.z += (targetZ - camera.position.z) * 0.05;
+        }
+        controls.update();
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        particles.rotation.y += 0.0008;
+        districtRings.forEach((ring, i) => {
+            if (i === selectedDistrictIdx) ring.rotation.z += 0.008;
+        });
+        animateCamera();
+        drawMinimap();
+        renderer.render(scene, camera);
+        labelRenderer.render(scene, camera);
+    }
+    animate();
+
+    // 3D Nav controls
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentPreset = btn.dataset.preset;
+            if (selectedDistrictIdx >= 0) flyToDistrict(selectedDistrictIdx, currentPreset);
+        });
+    });
+
+    const zoomSlider = document.getElementById('zoomSlider');
+    zoomSlider.addEventListener('input', () => {
+        const dist = camera.position.distanceTo(controls.target);
+        const newDist = Number(zoomSlider.value);
+        const dir = camera.position.clone().sub(controls.target).normalize();
+        camera.position.copy(controls.target).add(dir.multiplyScalar(newDist));
+    });
+
+    document.getElementById('zoomIn').addEventListener('click', () => {
+        const d = Math.max(4, camera.position.distanceTo(controls.target) - 2);
+        zoomSlider.value = d;
+        const dir = camera.position.clone().sub(controls.target).normalize();
+        camera.position.copy(controls.target).add(dir.multiplyScalar(d));
+    });
+
+    document.getElementById('zoomOut').addEventListener('click', () => {
+        const d = Math.min(28, camera.position.distanceTo(controls.target) + 2);
+        zoomSlider.value = d;
+        const dir = camera.position.clone().sub(controls.target).normalize();
+        camera.position.copy(controls.target).add(dir.multiplyScalar(d));
+    });
+
+    document.getElementById('resetView').addEventListener('click', () => flyToOverview());
+    document.getElementById('tourBtn').addEventListener('click', toggleTour);
+    document.getElementById('exploreBtn').addEventListener('click', () => toggleExploreMode(true));
+    document.getElementById('heroExplore').addEventListener('click', () => toggleExploreMode(true));
+    document.getElementById('exitExplore').addEventListener('click', () => toggleExploreMode(false));
+    document.getElementById('nav3dLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        toggleExploreMode(true);
+    });
+    document.getElementById('popupClose').addEventListener('click', hideDistrictPopup);
+    document.getElementById('popupFly').addEventListener('click', () => {
+        if (selectedDistrictIdx >= 0) flyToDistrict(selectedDistrictIdx, currentPreset);
+    });
+
+    // Keyboard 3D navigation
+    window.addEventListener('keydown', (e) => {
+        if (e.target.matches('input, select, textarea')) return;
+        if (e.key === 'Escape' && exploreMode) { toggleExploreMode(false); return; }
+        if (e.key === 'e' || e.key === 'E') { toggleExploreMode(); return; }
+        if (e.key === 't' || e.key === 'T') { toggleTour(); return; }
+        if (e.key === 'r' || e.key === 'R') { flyToOverview(); return; }
+        if (e.key === '+' || e.key === '=') { document.getElementById('zoomIn').click(); return; }
+        if (e.key === '-' || e.key === '_') { document.getElementById('zoomOut').click(); return; }
+        if (e.key === 'ArrowRight') { flyToDistrict((selectedDistrictIdx + 1 + districts.length) % districts.length); return; }
+        if (e.key === 'ArrowLeft') { flyToDistrict((selectedDistrictIdx - 1 + districts.length) % districts.length); return; }
+        const num = parseInt(e.key, 10);
+        if (num >= 1 && num <= 7) flyToDistrict(num - 1);
+    });
+
+    window.addEventListener('load', () => {
+        setTimeout(() => document.getElementById('pageLoader').classList.add('done'), 800);
+    });
+
+    document.getElementById('fabCity').addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        flyToOverview();
+        document.getElementById('cityHud').classList.remove('hidden');
+        document.getElementById('nav3dPanel').classList.remove('hidden');
+        document.getElementById('minimap').classList.remove('hidden');
+    });
+
+    // Property card → focus district on map
+    document.querySelectorAll('.property-card').forEach(card => {
+        card.addEventListener('click', () => {
+            const tag = card.querySelector('.card-tag')?.textContent?.trim();
+            if (tag) focusDistrict(tag);
+        });
+    });
+
+    // Live search
+    const searchInput = document.getElementById('navSearch');
+    const searchToast = document.getElementById('searchToast');
+    let searchTimer;
+
+    searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+            const query = searchInput.value.trim().toLowerCase();
+            const cards = document.querySelectorAll('.property-card[data-search]');
+            let visible = 0;
+
+            cards.forEach(card => {
+                const match = !query || card.dataset.search.includes(query) ||
+                    card.querySelector('h3')?.textContent.toLowerCase().includes(query);
+                card.classList.toggle('hidden-by-search', !match);
+                if (match) visible++;
+            });
+
+            districts.forEach(dist => {
+                const row = [...document.querySelectorAll('.district-row')].find(
+                    r => r.querySelector('.district-name')?.textContent === dist.name
+                );
+                if (row) {
+                    const match = !query || dist.name.toLowerCase().includes(query) || dist.short.toLowerCase().includes(query);
+                    row.style.display = match ? '' : 'none';
+                }
+            });
+
+            if (query) {
+                searchToast.innerHTML = visible
+                    ? `Found <strong>${visible}</strong> listing${visible !== 1 ? 's' : ''} matching "${query}"`
+                    : `No listings found for "<strong>${query}</strong>"`;
+                searchToast.classList.add('show');
+            } else {
+                searchToast.classList.remove('show');
+                document.querySelectorAll('.district-row').forEach(r => r.style.display = '');
+            }
+        }, 200);
+    });
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Mortgage calculator
+    function calcMortgage() {
+        const price = Number(document.getElementById('homePrice').value);
+        const downPct = Number(document.getElementById('downPayment').value) / 100;
+        const rate = Number(document.getElementById('interestRate').value) / 100 / 12;
+        const term = Number(document.getElementById('loanTerm').value) * 12;
+        const income = Number(document.getElementById('annualIncome').value);
+
+        const down = price * downPct;
+        const loan = price - down;
+        const payment = rate > 0
+            ? (loan * rate * Math.pow(1 + rate, term)) / (Math.pow(1 + rate, term) - 1)
+            : loan / term;
+
+        const fmt = n => '$' + Math.round(n).toLocaleString();
+        document.getElementById('monthlyPayment').textContent = fmt(payment);
+        document.getElementById('piBreakdown').textContent = fmt(payment);
+        document.getElementById('downBreakdown').textContent = fmt(down);
+        document.getElementById('loanBreakdown').textContent = fmt(loan);
+
+        const ratio = (payment * 12) / income;
+        const score = Math.max(0, Math.min(100, Math.round((1 - ratio / 0.43) * 100)));
+        const fill = document.getElementById('affordFill');
+        fill.style.width = score + '%';
+        let label, color;
+        if (score >= 70) { label = 'Excellent'; color = 'var(--success)'; }
+        else if (score >= 45) { label = 'Good'; color = 'var(--accent-bright)'; }
+        else if (score >= 25) { label = 'Stretch'; color = 'var(--warning)'; }
+        else { label = 'Above Budget'; color = '#ef4444'; }
+        fill.style.background = color;
+        document.getElementById('affordLabel').textContent = `${label} (${score}%)`;
+    }
+
+    document.getElementById('mortgageForm').addEventListener('input', calcMortgage);
+    calcMortgage();
+
+    // Animated counters
+    function animateCounters() {
+        document.querySelectorAll('.stat-number[data-count]').forEach(el => {
+            const target = parseFloat(el.dataset.count);
+            const prefix = el.dataset.prefix || '';
+            const suffix = el.dataset.suffix || '';
+            const isDecimal = target % 1 !== 0;
+            let current = 0;
+            const step = target / 60;
+            const timer = setInterval(() => {
+                current += step;
+                if (current >= target) {
+                    current = target;
+                    clearInterval(timer);
+                }
+                el.textContent = prefix + (isDecimal ? current.toFixed(1) : Math.floor(current).toLocaleString()) + suffix;
+            }, 25);
+        });
+    }
+
+    // Scroll reveal
+    const revealObserver = new IntersectionObserver(entries => {
+        entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    const heroObserver = new IntersectionObserver(entries => {
+        if (entries[0].isIntersecting) { animateCounters(); heroObserver.disconnect(); }
+    }, { threshold: 0.3 });
+    heroObserver.observe(document.querySelector('.hero-section'));
+
+    // Mobile menu
+    document.getElementById('menuToggle').addEventListener('click', () => {
+        document.getElementById('navLinks').classList.toggle('open');
+    });
+
+    // Filter tabs (visual only)
+    document.querySelectorAll('.filter-tabs').forEach(group => {
+        group.querySelectorAll('.filter-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                group.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+            });
+        });
+    });
+
+    // Favorite toggle
+    document.querySelectorAll('.card-fav').forEach(btn => {
+        btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const icon = btn.querySelector('i');
+            icon.classList.toggle('far');
+            icon.classList.toggle('fas');
+            btn.style.color = icon.classList.contains('fas') ? '#f87171' : '';
+        });
+    });
+</script>
+</body>
+</html>
